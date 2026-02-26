@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AIIMS Jodhpur - Daily Nursing Evaluation</title>
+<style>
+:root{--pri:#00695c;--pri2:#00897b;--pri3:#004d40;--ok:#2e7d32;--ok2:#43a047;--warn:#f57f17;--bad:#c62828;--bad2:#e53935;--wa:#25D366;--bg:#f0f4f5;--card:#fff;--txt:#212121;--txt2:#757575;--bdr:#e0e0e0;--sh:0 2px 8px rgba(0,0,0,.1);--r:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:40px}
+.hdr{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:16px;text-align:center;position:sticky;top:0;z-index:100;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.hdr h1{font-size:1.3rem;letter-spacing:2px;font-weight:800}
+.hdr h2{font-size:.95rem;font-weight:600;margin-top:3px;opacity:.95}
+.hdr .sub{font-size:.75rem;opacity:.8;margin-top:2px}
+/* FLOATING PROGRESS */
+.float-prog{position:sticky;top:72px;z-index:90;background:#fff;border-bottom:1px solid var(--bdr);padding:8px 14px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.float-prog .fp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.float-prog .fp-bed{font-size:.85rem;font-weight:700;color:var(--pri3)}
+.float-prog .fp-count{font-size:.75rem;color:var(--txt2)}
+.fp-bar{height:8px;background:#e0e0e0;border-radius:4px;overflow:hidden}
+.fp-fill{height:100%;border-radius:4px;transition:width .3s,background .3s}
+.wrap{max-width:800px;margin:0 auto;padding:10px}
+.sec{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:12px;overflow:visible}
+.sec-h+.sec-b{overflow:visible}
+.sec-h{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:10px 14px;font-size:.9rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.sec-b{padding:14px}
+.fg{margin-bottom:10px}
+.fg label{display:block;font-size:.78rem;font-weight:600;color:var(--pri);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.fg input,.fg select,.fg textarea{width:100%;padding:10px 12px;border:2px solid var(--bdr);border-radius:8px;font-size:.95rem;background:#fafafa}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--pri2);background:#fff}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shift-btns{display:flex;gap:6px;flex-wrap:wrap}
+.sh-btn{flex:1;min-width:80px;padding:10px 8px;border:2px solid var(--bdr);border-radius:10px;background:#fafafa;font-size:.85rem;font-weight:600;cursor:pointer;text-align:center}
+.sh-btn.on{border-color:var(--pri);background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;box-shadow:0 2px 8px rgba(0,105,92,.3)}
+.bed-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}
+.bed-card{border:2px solid var(--bdr);border-radius:8px;padding:10px 4px;text-align:center;cursor:pointer;background:#fff;font-size:.78rem;transition:all .2s;position:relative}
+.bed-card:hover{border-color:var(--pri2);background:#e0f2f1}
+.bed-card.sel{border-color:var(--pri3);background:#b2dfdb;font-weight:700;box-shadow:0 0 0 2px var(--pri)}
+.bed-card.done{border-color:var(--ok);background:#e8f5e9}
+.bed-card.done-bad{border-color:var(--bad2);background:#ffebee}
+.bed-card .b-num{font-size:1rem;font-weight:800;color:var(--pri3)}
+.bed-card .b-pct{font-size:.65rem;font-weight:700;margin-top:2px}
+.bed-card .b-shift{font-size:.6rem;color:var(--txt2);margin-top:1px}
+.bed-tools{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.bed-tools .cnt{font-size:.78rem;color:var(--txt2);font-weight:600}
+.cur-bed{background:#e0f2f1;border:2px solid var(--pri2);border-radius:var(--r);padding:10px 14px;margin:8px 0;font-size:.9rem;font-weight:600;text-align:center;color:var(--pri3)}
+/* CATEGORY */
+.cat{border:2px solid var(--bdr);border-radius:var(--r);margin-bottom:10px;overflow:hidden;transition:border-color .3s}
+.cat.cat-good{border-color:#43a047}
+.cat.cat-partial{border-color:#f57f17}
+.cat.cat-bad{border-color:#e53935}
+.cat-hdr{display:flex;align-items:center;gap:8px;padding:12px;background:#fafafa;cursor:pointer;user-select:none}
+.cat-hdr:hover{background:#e0f2f1}
+.cat-num{min-width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0}
+.cat-emoji{font-size:1.4rem;flex-shrink:0}
+.cat-info{flex:1;min-width:0}
+.cat-title{font-size:.88rem;font-weight:700;color:var(--txt)}
+.cat-status{font-size:.7rem;color:var(--txt2);margin-top:2px}
+.cat-prog{height:4px;background:#e0e0e0;border-radius:2px;margin-top:4px;overflow:hidden}
+.cat-prog-fill{height:100%;border-radius:2px;transition:width .3s}
+.cat-badge{padding:3px 10px;border-radius:12px;font-size:.72rem;font-weight:700;color:#fff;flex-shrink:0}
+.cat-badge-g{background:#43a047}.cat-badge-y{background:#f57f17;color:#333}.cat-badge-r{background:#e53935}.cat-badge-p{background:#bdbdbd}
+.cat-arrow{font-size:1rem;color:var(--txt2);transition:transform .3s;flex-shrink:0}
+.cat.open .cat-arrow{transform:rotate(180deg)}
+.cat-body{display:none;border-top:1px solid var(--bdr)}
+.cat.open .cat-body{display:block}
+/* QUICK BUTTONS */
+.quick-btns{display:flex;gap:6px;padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #eee;flex-wrap:wrap}
+.q-btn{padding:6px 12px;border:2px solid var(--bdr);border-radius:8px;font-size:.72rem;font-weight:700;cursor:pointer;background:#fff;transition:all .15s}
+.q-btn:hover{background:#e0f2f1;border-color:var(--pri2)}
+.q-btn.q-yes{color:#2e7d32;border-color:#a5d6a7}.q-btn.q-yes:hover{background:#e8f5e9}
+.q-btn.q-no{color:#c62828;border-color:#ef9a9a}.q-btn.q-no:hover{background:#ffebee}
+.q-btn.q-na{color:#616161;border-color:#bdbdbd}.q-btn.q-na:hover{background:#f5f5f5}
+/* SUB ITEMS */
+.sub-wrap{padding:0 12px 8px}
+.sub-item{display:flex;align-items:center;gap:8px;padding:10px 8px;border-radius:8px;margin-bottom:4px;transition:background .2s}
+.sub-item.si-yes{background:#e8f5e9}
+.sub-item.si-no{background:#ffebee}
+.sub-item.si-na{background:#f5f5f5}
+.sub-icon{font-size:1.1rem;flex-shrink:0;width:26px;text-align:center}
+.sub-label{flex:1;font-size:.82rem;font-weight:500}
+.sub-btns{display:flex;gap:3px;flex-shrink:0}
+.sub-b{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:2px solid var(--bdr);border-radius:8px;font-size:.9rem;cursor:pointer;background:#fff;transition:all .15s}
+.sub-b:active{transform:scale(.9)}
+.sub-b.y-on{background:#43a047;color:#fff;border-color:#2e7d32;box-shadow:0 2px 6px rgba(46,125,50,.3)}
+.sub-b.n-on{background:#e53935;color:#fff;border-color:#c62828;box-shadow:0 2px 6px rgba(198,40,40,.3)}
+.sub-b.na-on{background:#757575;color:#fff;border-color:#616161}
+.sub-remark{width:100%;padding:6px 8px;border:2px solid #ffcdd2;border-radius:6px;font-size:.78rem;background:#fff5f5;margin:4px 8px 8px 42px;display:none;resize:vertical;min-height:32px}
+.sub-remark.show{display:block}
+/* SCORE */
+.sc-wrap{text-align:center;padding:16px 8px}
+.sc-svg{position:relative;display:inline-block;margin-bottom:12px}
+.sc-svg svg{width:160px;height:160px}
+.sc-mid{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.sc-pct{font-size:2rem;font-weight:800;color:var(--pri)}
+.sc-fr{font-size:.78rem;color:var(--txt2)}
+.sc-lbl{font-size:1rem;font-weight:700;padding:5px 16px;border-radius:20px;display:inline-block;margin-bottom:8px}
+.sc-ex{background:#e8f5e9;color:#2e7d32}.sc-gd{background:#f1f8e9;color:#558b2f}.sc-ni{background:#fff3e0;color:#e65100}.sc-pr{background:#ffebee;color:#c62828}
+.nc-box{background:#fff5f5;border:2px solid #ffcdd2;border-radius:10px;padding:10px;margin-top:10px;text-align:left}
+.nc-box h4{color:#c62828;font-size:.82rem;margin-bottom:6px}
+.nc-line{font-size:.78rem;padding:3px 0;border-bottom:1px solid #ffcdd2;color:#b71c1c}
+.nc-line:last-child{border-bottom:none}
+.cat-scores{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.cat-sc-item{display:flex;align-items:center;gap:6px;font-size:.72rem}
+.cat-sc-lbl{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-sc-bar{width:60px;height:12px;background:#e0e0e0;border-radius:6px;overflow:hidden;flex-shrink:0}
+.cat-sc-fill{height:100%;border-radius:6px}
+.cat-sc-val{width:32px;text-align:right;font-weight:700;flex-shrink:0}
+/* SIGNATURE */
+.sig-w{border:2px dashed var(--bdr);border-radius:10px;overflow:hidden;background:#fff;touch-action:none;position:relative}
+.sig-w canvas{width:100%;height:100px;display:block}
+.sig-ph{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#bdbdbd;font-size:.82rem;pointer-events:none}
+/* BUTTONS */
+.act-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px}
+.act-b{padding:12px 10px;border:none;border-radius:var(--r);font-size:.85rem;font-weight:700;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--sh)}
+.act-b:active{transform:scale(.97)}
+.b-save{background:linear-gradient(135deg,#1565c0,#1976d2)}
+.b-csv{background:linear-gradient(135deg,#2e7d32,#43a047)}
+.b-wa{background:linear-gradient(135deg,#128C7E,var(--wa))}
+.b-pdf{background:linear-gradient(135deg,#6a1b9a,#8e24aa)}
+.b-clr{background:linear-gradient(135deg,#c62828,#e53935)}
+/* SUMMARY */
+.sum-tbl{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:8px}
+.sum-tbl th{background:var(--pri);color:#fff;padding:8px 6px;text-align:left;font-weight:600}
+.sum-tbl td{padding:7px 6px;border-bottom:1px solid var(--bdr)}
+.sum-tbl tr:hover{background:#e0f2f1}
+.sum-tbl .pct-bar{height:16px;border-radius:8px;min-width:4px}
+.badge{padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:700;color:#fff;display:inline-block}
+.badge-g{background:var(--ok)}.badge-y{background:var(--warn);color:#333}.badge-r{background:var(--bad2)}
+/* SUPERVISION SUMMARY */
+.sup-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.sup-stat{text-align:center;padding:14px 6px;border-radius:10px;background:#f5f5f5;border:2px solid var(--bdr)}
+.sup-stat .sv{font-size:1.5rem;font-weight:800}
+.sup-stat .sl{font-size:.68rem;color:var(--txt2);text-transform:uppercase;font-weight:600;margin-top:2px}
+.sup-overall{grid-column:1/-1;border-color:var(--pri);background:#e0f2f1}
+.sup-overall .sv{font-size:2.2rem;color:var(--pri3)}
+.sup-ok{border-color:#a5d6a7;background:#e8f5e9}
+.sup-ok .sv{color:#2e7d32}
+.sup-bad{border-color:#ef9a9a;background:#ffebee}
+.sup-bad .sv{color:#c62828}
+.sup-sec-title{font-size:.85rem;font-weight:700;color:#c62828;padding:8px 0 6px;border-bottom:2px solid #ffcdd2;margin:12px 0 8px;display:flex;align-items:center;gap:6px}
+.sup-sec-title.ok-title{color:#2e7d32;border-color:#a5d6a7}
+.staff-card{border:2px solid #ffcdd2;border-radius:10px;margin-bottom:8px;overflow:hidden;background:#fff}
+.staff-card.s-ok{border-color:#a5d6a7}
+.staff-card-hdr{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#ffebee;flex-wrap:wrap}
+.staff-card.s-ok .staff-card-hdr{background:#e8f5e9}
+.staff-card-name{font-weight:700;font-size:.85rem;flex:1;color:#212121;min-width:120px}
+.staff-card-meta{font-size:.72rem;color:var(--txt2);font-weight:600}
+.staff-card-pct{padding:3px 10px;border-radius:10px;font-size:.75rem;font-weight:700;color:#fff;margin-left:4px}
+.staff-card-body{padding:6px 12px 10px}
+.staff-nc-line{font-size:.78rem;padding:4px 0;border-bottom:1px solid #fff0f0;color:#b71c1c;display:flex;gap:6px;align-items:flex-start}
+.staff-nc-line:last-child{border-bottom:none}
+.staff-nc-cat{font-size:.65rem;color:#888;font-weight:600}
+.b-saveall{background:linear-gradient(135deg,#e65100,#f57c00)}
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center;padding:20px}
+.modal-ov.show{display:flex}
+.modal-bx{background:#fff;border-radius:var(--r);padding:24px 20px;max-width:360px;width:100%;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.2);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-ic{font-size:2.5rem;margin-bottom:8px}
+.modal-ti{font-size:1rem;font-weight:700;margin-bottom:5px}
+.modal-mg{font-size:.85rem;color:var(--txt2);margin-bottom:14px;line-height:1.4}
+.modal-bt{padding:9px 24px;border:none;border-radius:8px;font-size:.85rem;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pri2));margin:0 4px}
+.modal-bt.cancel{background:#e0e0e0;color:#333}
+/* STAFF SEARCH */
+.staff-wrap{position:relative;z-index:150}
+.staff-input{width:100%;padding:10px 12px;border:2px solid var(--bdr);border-radius:8px;font-size:.95rem;background:#fafafa}
+.staff-input:focus{outline:none;border-color:var(--pri2);background:#fff}
+.staff-dd{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:2px solid var(--pri2);border-top:none;border-radius:0 0 8px 8px;max-height:260px;overflow-y:auto;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.25);-webkit-overflow-scrolling:touch}
+.staff-dd.open{display:block}
+.staff-opt{padding:10px 12px;font-size:.88rem;cursor:pointer;border-bottom:1px solid #f0f0f0}
+.staff-opt:hover{background:#e0f2f1}
+.staff-opt.hl{background:#b2dfdb}
+/* PRINT */
+.rpt{display:none}
+@media print{
+body{padding:0;background:#fff;font-size:10pt}
+.hdr,.wrap .sec:not(.rpt-sec),.act-btns,.bed-tools,.cur-bed,.no-print,.float-prog{display:none!important}
+.rpt{display:block!important;padding:0 10px}
+.rpt-hdr{text-align:center;padding:15px 0;border-bottom:3px solid var(--pri)}
+.rpt-hdr h1{font-size:16pt;color:var(--pri3);margin:0}
+.rpt-hdr h2{font-size:12pt;color:var(--pri);margin:4px 0}
+.rpt-hdr .rpt-meta{font-size:9pt;color:#555;margin-top:4px}
+.rpt-summary{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin:15px 0;page-break-inside:avoid}
+.rpt-stat{border:2px solid var(--bdr);border-radius:8px;padding:10px;text-align:center}
+.rpt-stat .val{font-size:18pt;font-weight:800}
+.rpt-stat .lbl{font-size:8pt;color:#666;text-transform:uppercase}
+.rpt-tbl{width:100%;border-collapse:collapse;font-size:8pt;margin:10px 0;page-break-inside:avoid}
+.rpt-tbl th{background:#e0f2f1!important;color:var(--pri3);padding:4px;text-align:left;border:1px solid #bbb;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.rpt-tbl td{padding:3px 4px;border:1px solid #ccc}
+.rpt-tbl tr.row-good{background:#e8f5e9!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.rpt-tbl tr.row-bad{background:#ffebee!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.rpt-section{margin:12px 0;page-break-inside:avoid}
+.rpt-section h3{font-size:11pt;color:var(--pri3);border-bottom:2px solid var(--pri2);padding-bottom:3px;margin-bottom:6px}
+.rpt-sig{margin-top:15px;page-break-inside:avoid}
+.rpt-sig img{max-height:60px;border-bottom:1px solid #333}
+}
+@media(max-width:480px){.bed-grid{grid-template-columns:repeat(4,1fr)}.fr{grid-template-columns:1fr}.act-btns{grid-template-columns:1fr}.b-clr{grid-column:1}.cat-scores{grid-template-columns:1fr}.sub-b{width:32px;height:32px;font-size:.8rem}}
+</style>
+</head>
+<body>
+<div class="hdr">
+<h1>AIIMS JODHPUR</h1>
+<h2>Daily Nursing Evaluation</h2>
+<div class="sub">Clinical Round &mdash; Nursing Assessment Tool</div>
+</div>
+
+<div class="float-prog no-print" id="floatProg">
+<div class="fp-top"><span class="fp-bed" id="fpBed">Bed --</span><span class="fp-count" id="fpCount">0/0 items</span></div>
+<div class="fp-bar"><div class="fp-fill" id="fpFill" style="width:0;background:#bdbdbd"></div></div>
+</div>
+
+<div class="wrap">
+
+<div class="sec no-print">
+<div class="sec-h">&#127973; Round Details</div>
+<div class="sec-b">
+<div class="fr">
+<div class="fg"><label>Date</label><input type="date" id="rDate"></div>
+<div class="fg"><label>Evaluator Name</label><input type="text" id="rName" placeholder="Your name"></div>
+</div>
+<div class="fr">
+<div class="fg"><label>Designation</label>
+<select id="rDesig"><option value="">-- Select --</option><option>Nursing Officer</option><option>Senior Nursing Officer</option><option>Assistant Nursing Superintendent</option><option>Deputy Nursing Superintendent</option><option>Nursing Superintendent</option></select></div>
+<div class="fg"><label>Ward / Unit</label>
+<input type="text" id="rWard" value="AICU" readonly style="background:#e0f2f1;font-weight:700;color:var(--pri3);cursor:default"></div>
+</div>
+</div></div>
+
+<div class="sec no-print">
+<div class="sec-h">&#128716; Bed Navigator</div>
+<div class="sec-b">
+<div class="bed-tools"><span class="cnt" id="bedCnt">0/0 assessed</span></div>
+<div id="bedGrid" class="bed-grid"></div>
+</div></div>
+
+<div class="cur-bed no-print" id="curBedLabel">Select a bed from the grid above</div>
+
+<div class="sec no-print" id="staffSec" style="display:none">
+<div class="sec-h">&#128100; Staff &amp; Shift</div>
+<div class="sec-b">
+<div class="fg"><label>Shift</label>
+<div class="shift-btns">
+<div class="sh-btn" onclick="pickShift(this)" data-s="MORNING">&#9728;&#65039; Morning</div>
+<div class="sh-btn" onclick="pickShift(this)" data-s="EVENING">&#127749; Evening</div>
+<div class="sh-btn" onclick="pickShift(this)" data-s="NIGHT">&#127769; Night</div>
+</div></div>
+<div class="fg"><label>Staff Nurse Name</label>
+<div class="staff-wrap">
+<input class="staff-input" id="staffInput" type="text" placeholder="Type to search staff..." autocomplete="off">
+<input type="hidden" id="staffVal">
+<div class="staff-dd" id="staffDD"></div>
+</div></div>
+</div></div>
+
+<div id="clArea" class="no-print" style="display:none"></div>
+
+<div class="sec no-print" id="remSec" style="display:none">
+<div class="sec-h">&#128221; Remarks &amp; Issues</div>
+<div class="sec-b">
+<div class="fg"><label>Remarks (if any)</label><textarea id="remarksTxt" rows="2" placeholder="Enter remarks..."></textarea></div>
+<div class="fg"><label>Other Issues</label><textarea id="issuesTxt" rows="2" placeholder="Any other issues observed..."></textarea></div>
+</div></div>
+
+<div class="sec no-print" id="scSec" style="display:none">
+<div class="sec-h">&#128202; Compliance Score</div>
+<div class="sec-b">
+<div class="sc-wrap">
+<div class="sc-svg">
+<svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="68" fill="none" stroke="#e0e0e0" stroke-width="10"/><circle cx="80" cy="80" r="68" fill="none" stroke="var(--pri)" stroke-width="10" stroke-dasharray="427" stroke-dashoffset="427" stroke-linecap="round" transform="rotate(-90 80 80)" id="scArc"/></svg>
+<div class="sc-mid"><div class="sc-pct" id="scPct">0%</div><div class="sc-fr" id="scFr">0/0</div></div>
+</div>
+<div><span class="sc-lbl" id="scLbl">Awaiting</span></div>
+<div id="catScores"></div>
+<div id="ncArea"></div>
+</div></div></div>
+
+<div class="sec no-print" id="sigSec" style="display:none">
+<div class="sec-h">&#9999;&#65039; Evaluator Signature</div>
+<div class="sec-b">
+<div class="sig-w" id="sigW"><canvas id="sigC" width="700" height="100"></canvas><div class="sig-ph" id="sigPh">Sign here</div></div>
+<div style="margin-top:6px"><button style="padding:6px 14px;background:#ffebee;color:#c62828;border:1px solid #ffcdd2;border-radius:8px;font-size:.78rem;cursor:pointer;font-weight:600" onclick="clrSig()">Clear</button></div>
+</div></div>
+
+<div class="sec no-print" id="btnSec" style="display:none">
+<div class="act-btns">
+<button class="act-b b-save" onclick="saveBed()">&#128190; Save &amp; Next Bed</button>
+<button class="act-b b-saveall" onclick="saveAllRound()">&#128203; Save All Round</button>
+</div>
+<div class="act-btns" style="padding-top:0">
+<button class="act-b b-csv" onclick="exportExcel()">&#128229; Excel Export</button>
+<button class="act-b b-pdf" onclick="genPDF()">&#128196; PDF Report</button>
+<button class="act-b b-wa" onclick="shareWA()">&#128241; WhatsApp Share</button>
+<button class="act-b" style="background:linear-gradient(135deg,#1565c0,#1976d2)" onclick="shareEmail()">&#128231; Email Report</button>
+</div>
+<div style="padding:0 14px 8px">
+<div class="fg"><label>&#128231; Email for Auto-Share</label>
+<input type="email" id="shareEmail" placeholder="Enter email ID..." style="width:100%;padding:10px 12px;border:2px solid var(--bdr);border-radius:8px;font-size:.9rem;background:#fafafa">
+</div></div>
+<div style="padding:0 14px 14px"><button class="act-b b-clr" style="width:100%" onclick="confirmClr()">&#128465;&#65039; Clear All Data</button></div></div>
+
+<div class="sec no-print" id="sumSec">
+<div class="sec-h">&#128202; Supervision Report &mdash; <span id="sumTxt">0 completed</span></div>
+<div class="sec-b" id="sumBody">
+<div style="text-align:center;padding:20px;color:var(--txt2);font-size:.85rem">No beds assessed yet. Select a bed to begin evaluation.</div>
+</div></div>
+</div>
+
+<div class="rpt" id="rptArea"></div>
+<div class="modal-ov" id="modOv"><div class="modal-bx"><div class="modal-ic" id="modIc"></div><div class="modal-ti" id="modTi"></div><div class="modal-mg" id="modMg"></div><div id="modBt"></div></div></div>
+
+<script>
+var STAFF=["ABHISHEK SHARMA","ANGELA MAJAW","ANITA JAT","ANJALI","ANJALI SAINI","ANJU","ANTIMA SHARMA","ASLAM HUSSAIN","BHAGYARAJ SINGH","BHAVYA AMETA","BHAWANA","BRIJESH YADAV","CHRISTIE VANESSA","DEVENDRA CHOUDHARY","DEVENDRA KUMAR VERMA","DIVYA KUMARI","DIVYA KUMARI PAREEK","DIWAKAR GARG","GAYATRI SOLANKI","GOGEE","HARI RAM CHOUDHARY","HARSHITA","HARSHITA SEERVI","HEMANT BAGH","HIMANSHU SHARMA","INDER VIJAY MAHLA","INDRA CHOUDHARY","JANHVI TANWAR","JAYA HIREN GEHLOT","JETA RAM","KAMALA","KAMAL SINGH","KANCHAN D/O VIKRAMJEET","KAPIL KUMAR SONI","KARISHMA BISHNOI","KATARA NIRALIBEN","KHUSH KUMAR SONI","KISHAN LAL","KOMAL ATRI","KRISHANA GODARA","KTU OFFICER","KUSHAL SONI","MADHURI TRIPATHI","MAHAVEER SINGH","MAHENDRA KUMAR","MAMTA SAINI","MONA NAGAR","MONIKA","MUKESH JANGID","NAJISH","NARENDRA SINGH","NAVIN KUMAR MEENA","NEHA RAI(CNE)","NEHA SHEKHWAT","NIDA BANO","NIDHI","OM PRAKASH S/O PARSA RAM","OMA RAM LEELAWAT","PATEL MESHVABEN MAHENDRAKUMAR","PAYAL","PINKI","POOJA BISHT","POOJA KUMARI","POOJA MEENA N-4","POOJA MEENA N-5","POORAN RAM","PRIYA GOSWAMI","PURVI KHATRI","PUSHPA PHOGAT","RAHUL SUTHAR","RAJAT PANWAR","RAJESH KU. JINGAR","RAJU RAM GUGAR","RAKESH SANGUN","RAVI KUMAR MANOHAR","RAVEENA KUMARI","RAVINA MEHARIYA","REENA KANWAR","REETU","REKHA","RIYA SEN","RIYANA CHAUDHARY","ROSHNI M SHAJI","SADDAM HUSSAIN","SAMPAT","SAPANA DHAKER","SAPNA LAHOTI","SARAIYA EKTA","SEEMA BHADU","SHIVANI PATIDAR","SHRUTI","SHUBHANSHI SHARON RANA","SHWETA PAUL","SHWETA RATHORE","SHYAM LAL","SIMRAN PAHWA","SONAL KANWAR","SRISHTI GEHLOT","SUMAN N-5","SUMAN N-7","SUMER SINGH KAG","SUNIL KUMAR VISHNOI","SWATI DEORA","TANVI SHARMA","TARA KUMARI MEGHWAL","UDAI SINGH JAT","URMILA SHEKHAWAT","V.THOTREILA","VERSHA","VIJESH KUMAR","VIKRAM BADHALA","YASEEN CHHIPA","YASHWANT JALWANIYA"];
+
+var CATS=[
+{id:1,e:"\uD83E\uDE7A",t:"VAP Prevention",subs:[
+{id:"1a",e:"\uD83E\uDDB7",t:"Oral Care Done"},
+{id:"1b",e:"\u2B06\uFE0F",t:"30\u00B0 Head Elevation"},
+{id:"1c",e:"\uD83E\uDE78",t:"Chest Physiotherapy"},
+{id:"1d",e:"\uD83D\uDD34",t:"ET Cuff Pressure Checked"},
+{id:"1e",e:"\uD83E\uDDF9",t:"Clean Close Suction"}
+]},
+{id:2,e:"\uD83D\uDECF\uFE0F",t:"Bed Sore Prevention",subs:[
+{id:"2a",e:"\uD83D\uDD04",t:"Positioning & Back Care"},
+{id:"2b",e:"\uD83E\uDDF4",t:"Skin Barrier / Dressing"},
+{id:"2c",e:"\uD83D\uDECF\uFE0F",t:"Air Mattress Working"}
+]},
+{id:3,e:"\uD83E\uDDF4",t:"Hand Hygiene",subs:[
+{id:"3a",e:"\uD83E\uDDF4",t:"5 Moments Followed"}
+]},
+{id:4,e:"\u267B\uFE0F",t:"BMW Compliance",subs:[
+{id:"4a",e:"\uD83D\uDFE1",t:"Correct Segregation & Labeling"},
+{id:"4b",e:"\uD83D\uDD30",t:"Sharp Container OK"}
+]},
+{id:5,e:"\u2728",t:"Bedside Cleaning",subs:[
+{id:"5a",e:"\uD83E\uDEA3",t:"Equipment Clean (Suction, Humidifier, Ventilator, Pump)"},
+{id:"5b",e:"\uD83D\uDECF\uFE0F",t:"Bed & Surroundings Clean"}
+]},
+{id:6,e:"\uD83D\uDC64",t:"Patient Appearance",subs:[
+{id:"6a",e:"\uD83D\uDC87",t:"Grooming Done (Hair, Eye, Skin)"},
+{id:"6b",e:"\uD83D\uDC55",t:"Dressed Properly"}
+]},
+{id:7,e:"\uD83E\uDE78",t:"Care of Invasive Lines",subs:[
+{id:"7a",e:"\uD83D\uDCC5",t:"Date Label Present"},
+{id:"7b",e:"\uD83E\uDE79",t:"Dressing & CVP Covered"}
+]},
+{id:8,e:"\uD83D\uDC68\u200D\u2695\uFE0F",t:"Officer at Bedside",subs:[
+{id:"8a",e:"\uD83D\uDC68\u200D\u2695\uFE0F",t:"Officer Present"}
+]}
+];
+
+var BEDS=["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","ISO-1","ISO-2"];
+var SK='aiims_nurse_eval_v4';
+var bedData={},curBed=null,curShift='';
+var sigDraw=false,sigHas=false,sigCtx=null;
+var allSubs=[];
+CATS.forEach(function(c){c.subs.forEach(function(s){allSubs.push(s.id);});});
+var totalSubCount=allSubs.length;
+
+function init(){
+var sd=ls('data');if(sd)bedData=sd;
+document.getElementById('rDate').value=new Date().toISOString().split('T')[0];
+initStaffSearch();renderGrid();buildCats();initSig();updSum();
+var ri=ls('round');
+if(ri){if(ri.date)document.getElementById('rDate').value=ri.date;if(ri.name)document.getElementById('rName').value=ri.name;if(ri.desig)document.getElementById('rDesig').value=ri.desig;if(ri.ward)document.getElementById('rWard').value=ri.ward;}
+}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(SK+'_'+k));localStorage.setItem(SK+'_'+k,JSON.stringify(v));}catch(e){return null;}}
+function saveRound(){ls('round',{date:document.getElementById('rDate').value,name:document.getElementById('rName').value.trim(),desig:document.getElementById('rDesig').value,ward:document.getElementById('rWard').value});}
+
+// SEARCHABLE STAFF DROPDOWN
+function initStaffSearch(){
+var inp=document.getElementById('staffInput'),dd=document.getElementById('staffDD'),val=document.getElementById('staffVal');
+function render(filter){
+dd.innerHTML='';
+var f=filter?filter.toLowerCase():'';
+var matches=STAFF.filter(function(s){return !f||s.toLowerCase().indexOf(f)!==-1;});
+matches.forEach(function(s){
+var d=document.createElement('div');d.className='staff-opt';d.textContent=s;
+d.onclick=function(){inp.value=s;val.value=s;dd.classList.remove('open');};
+dd.appendChild(d);
+});
+dd.classList.toggle('open',matches.length>0&&document.activeElement===inp);
+}
+inp.addEventListener('focus',function(){render(inp.value);});
+inp.addEventListener('input',function(){render(inp.value);});
+document.addEventListener('click',function(e){if(!e.target.closest('.staff-wrap'))dd.classList.remove('open');});
+}
+
+function pickShift(el){var bs=document.querySelectorAll('.sh-btn');for(var i=0;i<bs.length;i++)bs[i].classList.remove('on');el.classList.add('on');curShift=el.getAttribute('data-s');}
+
+function renderGrid(){
+var g=document.getElementById('bedGrid');g.innerHTML='';
+for(var i=0;i<BEDS.length;i++){
+var n=BEDS[i],d=document.createElement('div');d.className='bed-card';
+var pt='',cls='',sh='';
+if(bedData[n]){var p=bedData[n].pct;pt='<div class="b-pct" style="color:'+(p>=80?'#2e7d32':'#c62828')+'">'+p+'%</div>';cls=p>=80?' done':' done-bad';sh='<div class="b-shift">'+bedData[n].shift+'</div>';}
+d.className='bed-card'+cls+(curBed===n?' sel':'');
+d.innerHTML='<div class="b-num">'+n+'</div>'+pt+sh;
+d.onclick=(function(bn){return function(){selBed(bn);};})(n);
+g.appendChild(d);
+}}
+
+function buildCats(){
+var area=document.getElementById('clArea');area.innerHTML='';
+CATS.forEach(function(cat){
+var div=document.createElement('div');div.className='cat';div.id='cat-'+cat.id;
+var hdr='<div class="cat-hdr" onclick="toggleCat('+cat.id+')"><div class="cat-num">'+cat.id+'</div><div class="cat-emoji">'+cat.e+'</div><div class="cat-info"><div class="cat-title">'+cat.t+'</div><div class="cat-status" id="catSt-'+cat.id+'">'+cat.subs.length+' items \u2014 Pending</div><div class="cat-prog"><div class="cat-prog-fill" id="catPF-'+cat.id+'" style="width:0;background:#bdbdbd"></div></div></div><div class="cat-badge cat-badge-p" id="catBdg-'+cat.id+'">--</div><div class="cat-arrow">\u25BC</div></div>';
+var body='<div class="cat-body"><div class="quick-btns"><button class="q-btn q-yes" onclick="quickAll('+cat.id+',\'yes\')">&#9989; All Compliant</button><button class="q-btn q-no" onclick="quickAll('+cat.id+',\'no\')">&#10060; All NC</button><button class="q-btn q-na" onclick="quickAll('+cat.id+',\'na\')">N/A All</button><button class="q-btn" onclick="quickAll('+cat.id+',null)">&#128260; Reset</button></div><div class="sub-wrap">';
+cat.subs.forEach(function(s){
+body+='<div class="sub-item" id="si-'+s.id+'"><div class="sub-icon">'+s.e+'</div><div class="sub-label">'+s.t+'</div><div class="sub-btns"><div class="sub-b" onclick="subAns(\''+s.id+'\',\'yes\','+cat.id+')">&#9989;</div><div class="sub-b" onclick="subAns(\''+s.id+'\',\'no\','+cat.id+')">&#10060;</div><div class="sub-b" onclick="subAns(\''+s.id+'\',\'na\','+cat.id+')">&#10134;</div></div></div><textarea class="sub-remark" id="sr-'+s.id+'" placeholder="Reason for non-compliance..."></textarea>';
+});
+body+='</div></div>';
+div.innerHTML=hdr+body;
+area.appendChild(div);
+});
+}
+
+function toggleCat(id){document.getElementById('cat-'+id).classList.toggle('open');}
+
+function quickAll(catId,val){
+var cat=CATS.find(function(c){return c.id===catId;});
+if(!cat)return;
+cat.subs.forEach(function(s){setSubAns(s.id,val);});
+updCatBadges();calcScore();updFloatProg();
+if(val&&val!==null){autoOpenNext(catId);}
+}
+
+function subAns(sid,v,catId){
+setSubAns(sid,v);updCatBadges();calcScore();updFloatProg();
+// Check if all subs in category are answered
+if(catId){
+var cat=CATS.find(function(c){return c.id===catId;});
+if(cat){
+var allDone=cat.subs.every(function(s){return getSubAns(s.id)!==null;});
+if(allDone)autoOpenNext(catId);
+}}
+}
+
+function autoOpenNext(catId){
+var idx=CATS.findIndex(function(c){return c.id===catId;});
+if(idx<CATS.length-1){
+var next=CATS[idx+1];
+var nextEl=document.getElementById('cat-'+next.id);
+if(!nextEl.classList.contains('open')){
+setTimeout(function(){
+nextEl.classList.add('open');
+nextEl.scrollIntoView({behavior:'smooth',block:'start'});
+},300);
+}}
+}
+
+function getSubAns(sid){var el=document.getElementById('si-'+sid);return el?el.getAttribute('data-ans'):null;}
+
+function setSubAns(sid,v){
+var el=document.getElementById('si-'+sid);if(!el)return;
+el.classList.remove('si-yes','si-no','si-na');
+var bs=el.querySelectorAll('.sub-b');for(var i=0;i<bs.length;i++)bs[i].classList.remove('y-on','n-on','na-on');
+var rm=document.getElementById('sr-'+sid);if(rm)rm.classList.remove('show');
+if(!v){el.removeAttribute('data-ans');return;}
+if(v==='yes'){el.classList.add('si-yes');bs[0].classList.add('y-on');}
+else if(v==='no'){el.classList.add('si-no');bs[1].classList.add('n-on');if(rm)rm.classList.add('show');}
+else if(v==='na'){el.classList.add('si-na');bs[2].classList.add('na-on');}
+el.setAttribute('data-ans',v);
+}
+
+function updCatBadges(){
+CATS.forEach(function(cat){
+var y=0,t=0,answered=0;
+cat.subs.forEach(function(s){var a=getSubAns(s.id);if(a){answered++;}if(a==='yes'){y++;t++;}else if(a==='no'){t++;}});
+var pct=t>0?Math.round(y/t*100):null;
+var bdg=document.getElementById('catBdg-'+cat.id);
+var st=document.getElementById('catSt-'+cat.id);
+var pf=document.getElementById('catPF-'+cat.id);
+var catEl=document.getElementById('cat-'+cat.id);
+catEl.classList.remove('cat-good','cat-partial','cat-bad');
+bdg.classList.remove('cat-badge-g','cat-badge-y','cat-badge-r','cat-badge-p');
+var progPct=Math.round(answered/cat.subs.length*100);
+pf.style.width=progPct+'%';
+if(pct===null&&answered===0){bdg.textContent='--';bdg.classList.add('cat-badge-p');pf.style.background='#bdbdbd';st.textContent=cat.subs.length+' items \u2014 Pending';}
+else if(answered===cat.subs.length&&(pct===null||pct===100)){
+bdg.textContent=pct!==null?'100%':'\u2714';bdg.classList.add('cat-badge-g');catEl.classList.add('cat-good');pf.style.background='#43a047';st.textContent=answered+'/'+cat.subs.length+' done \u2014 '+(pct!==null?y+'/'+t+' compliant':'All N/A');
+}else if(pct!==null&&pct>=80){bdg.textContent=pct+'%';bdg.classList.add('cat-badge-g');catEl.classList.add('cat-good');pf.style.background='#43a047';st.textContent=answered+'/'+cat.subs.length+' done \u2014 '+y+'/'+t+' compliant';}
+else if(pct!==null&&pct>=50){bdg.textContent=pct+'%';bdg.classList.add('cat-badge-y');catEl.classList.add('cat-partial');pf.style.background='#f57f17';st.textContent=answered+'/'+cat.subs.length+' done \u2014 '+y+'/'+t+' compliant';}
+else if(pct!==null){bdg.textContent=pct+'%';bdg.classList.add('cat-badge-r');catEl.classList.add('cat-bad');pf.style.background='#e53935';st.textContent=answered+'/'+cat.subs.length+' done \u2014 '+y+'/'+t+' compliant';}
+else{bdg.textContent=answered+'/'+cat.subs.length;bdg.classList.add('cat-badge-p');pf.style.background='#90a4ae';st.textContent=answered+'/'+cat.subs.length+' done';}
+});
+}
+
+function updFloatProg(){
+if(!curBed){document.getElementById('floatProg').style.display='none';return;}
+document.getElementById('floatProg').style.display='';
+var answered=0;
+allSubs.forEach(function(sid){if(getSubAns(sid))answered++;});
+document.getElementById('fpBed').textContent='Bed '+curBed;
+document.getElementById('fpCount').textContent=answered+'/'+totalSubCount+' items assessed';
+var pct=Math.round(answered/totalSubCount*100);
+var fill=document.getElementById('fpFill');
+fill.style.width=pct+'%';
+fill.style.background=pct===100?'#43a047':pct>50?'#00897b':'#90a4ae';
+}
+
+function calcScore(){
+var y=0,t=0,ncItems=[];
+CATS.forEach(function(cat){cat.subs.forEach(function(s){var a=getSubAns(s.id);if(a==='yes'){y++;t++;}else if(a==='no'){t++;ncItems.push({cat:cat.t,sub:s.t,e:s.e});}});});
+var pct=t>0?Math.round(y/t*100):0;
+document.getElementById('scPct').textContent=pct+'%';
+document.getElementById('scFr').textContent=y+'/'+t;
+var off=427-427*pct/100;
+var arc=document.getElementById('scArc');arc.style.strokeDashoffset=off;
+arc.style.stroke=pct>=90?'#2e7d32':pct>=75?'#558b2f':pct>=50?'#e65100':'#c62828';
+var lbl=document.getElementById('scLbl');lbl.className='sc-lbl';
+if(t===0){lbl.textContent='Awaiting';lbl.classList.add('sc-ni');}
+else if(pct>=90){lbl.textContent='Excellent';lbl.classList.add('sc-ex');}
+else if(pct>=75){lbl.textContent='Good';lbl.classList.add('sc-gd');}
+else if(pct>=50){lbl.textContent='Needs Improvement';lbl.classList.add('sc-ni');}
+else{lbl.textContent='Poor';lbl.classList.add('sc-pr');}
+var csH='<div class="cat-scores">';
+CATS.forEach(function(cat){var cy=0,ct=0;cat.subs.forEach(function(s){var a=getSubAns(s.id);if(a==='yes'){cy++;ct++;}else if(a==='no'){ct++;}});var cp=ct>0?Math.round(cy/ct*100):0;var clr=ct===0?'#bdbdbd':cp>=80?'#43a047':cp>=50?'#f57f17':'#e53935';csH+='<div class="cat-sc-item"><div class="cat-sc-lbl">'+cat.e+' '+cat.t+'</div><div class="cat-sc-bar"><div class="cat-sc-fill" style="width:'+Math.max(cp,4)+'%;background:'+clr+'"></div></div><div class="cat-sc-val" style="color:'+clr+'">'+(ct>0?cp+'%':'--')+'</div></div>';});
+csH+='</div>';document.getElementById('catScores').innerHTML=csH;
+var na=document.getElementById('ncArea');na.innerHTML='';
+if(ncItems.length>0){var h='<div class="nc-box"><h4>Non-Compliant Items ('+ncItems.length+')</h4>';ncItems.forEach(function(nc){h+='<div class="nc-line">'+nc.e+' '+nc.sub+' <span style="color:#888;font-size:.68rem">('+nc.cat+')</span></div>';});h+='</div>';na.innerHTML=h;}
+}
+
+function selBed(n){
+curBed=n;
+document.getElementById('curBedLabel').textContent='Evaluating Bed #'+n;
+['staffSec','remSec','scSec','sigSec','btnSec'].forEach(function(id){document.getElementById(id).style.display='';});
+document.getElementById('clArea').style.display='';
+if(bedData[n]){
+var d=bedData[n];curShift=d.shift||'';
+var bs=document.querySelectorAll('.sh-btn');for(var i=0;i<bs.length;i++){bs[i].classList.remove('on');if(bs[i].getAttribute('data-s')===curShift)bs[i].classList.add('on');}
+document.getElementById('staffInput').value=d.staff||'';document.getElementById('staffVal').value=d.staff||'';
+document.getElementById('remarksTxt').value=d.remarks||'';document.getElementById('issuesTxt').value=d.issues||'';
+allSubs.forEach(function(sid){setSubAns(sid,d.answers?d.answers[sid]:null);var ta=document.getElementById('sr-'+sid);if(ta)ta.value=(d.notes&&d.notes[sid])||'';});
+}else{
+curShift='';var bs=document.querySelectorAll('.sh-btn');for(var i=0;i<bs.length;i++)bs[i].classList.remove('on');
+document.getElementById('staffInput').value='';document.getElementById('staffVal').value='';
+document.getElementById('remarksTxt').value='';document.getElementById('issuesTxt').value='';
+allSubs.forEach(function(sid){setSubAns(sid,null);var ta=document.getElementById('sr-'+sid);if(ta)ta.value='';});
+}
+updCatBadges();calcScore();renderGrid();updFloatProg();
+CATS.forEach(function(c){document.getElementById('cat-'+c.id).classList.remove('open');});
+document.getElementById('cat-1').classList.add('open');
+document.getElementById('staffSec').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function saveBed(){
+if(!curBed){showModal('\u26A0\uFE0F','No Bed','Select a bed first.');return;}
+if(!curShift){showModal('\u26A0\uFE0F','No Shift','Select a shift first.');return;}
+saveRound();
+var answers={},notes={},y=0,t=0;
+allSubs.forEach(function(sid){var a=getSubAns(sid);answers[sid]=a;var ta=document.getElementById('sr-'+sid);notes[sid]=ta?ta.value:'';if(a==='yes'){y++;t++;}else if(a==='no'){t++;}});
+var pct=t>0?Math.round(y/t*100):0;
+var staffName=document.getElementById('staffInput').value.trim();
+bedData[curBed]={shift:curShift,staff:staffName,answers:answers,notes:notes,remarks:document.getElementById('remarksTxt').value,issues:document.getElementById('issuesTxt').value,pct:pct,yes:y,total:t};
+ls('data',bedData);renderGrid();updSum();
+var idx=BEDS.indexOf(curBed);
+if(idx<BEDS.length-1){showModal('\u2705','Bed '+curBed+' Saved','Compliance: '+pct+'%. Moving to Bed '+BEDS[idx+1]+'.');setTimeout(function(){closeModal();selBed(BEDS[idx+1]);},1200);}
+else{
+['staffSec','clArea','remSec','scSec','sigSec','btnSec'].forEach(function(id){document.getElementById(id).style.display='none';});
+curBed=null;renderGrid();
+document.getElementById('curBedLabel').textContent='All beds assessed! See Supervision Report below.';
+showModal('\u2705','All Beds Done!','Compliance: '+pct+'%. See Supervision Report below.');
+setTimeout(function(){document.getElementById('sumSec').scrollIntoView({behavior:'smooth',block:'start'});},500);
+}
+}
+
+function saveAllRound(){
+saveRound();
+var saved=0;BEDS.forEach(function(n){if(bedData[n])saved++;});
+if(saved===0){showModal('\u26A0\uFE0F','No Data','No beds have been assessed yet.');return;}
+ls('data',bedData);updSum();
+['staffSec','clArea','remSec','scSec','sigSec','btnSec'].forEach(function(id){document.getElementById(id).style.display='none';});
+curBed=null;renderGrid();
+document.getElementById('curBedLabel').textContent='Round saved. See Supervision Report below.';
+document.getElementById('sumSec').scrollIntoView({behavior:'smooth',block:'start'});
+showModal('\u2705','Round Saved',saved+' beds saved. See Supervision Report below.');
+}
+
+function updSum(){
+var sb=document.getElementById('sumBody');sb.innerHTML='';var done=0,tY=0,tT=0;
+var ncStaff=[],okStaff=[];
+BEDS.forEach(function(n){if(!bedData[n])return;done++;var d=bedData[n];tY+=d.yes||0;tT+=d.total||0;
+var ncItems=[];CATS.forEach(function(cat){cat.subs.forEach(function(s){if(d.answers&&d.answers[s.id]==='no')ncItems.push({sub:s.t,cat:cat.t,e:s.e});});});
+var entry={bed:n,shift:d.shift,staff:d.staff||'(No staff)',pct:d.pct,nc:ncItems};
+if(ncItems.length>0)ncStaff.push(entry);else okStaff.push(entry);
+});
+var op=tT>0?Math.round(tY/tT*100):0;
+document.getElementById('sumTxt').textContent=done+'/'+BEDS.length+' completed';
+document.getElementById('bedCnt').textContent=done+'/'+BEDS.length+' assessed';
+if(done===0){sb.innerHTML='<div style="text-align:center;padding:20px;color:var(--txt2);font-size:.85rem">No beds assessed yet. Select a bed to begin evaluation.</div>';return;}
+var h='<div class="sup-stats">';
+h+='<div class="sup-stat sup-overall"><div class="sv">'+op+'%</div><div class="sl">Overall Compliance</div></div>';
+h+='<div class="sup-stat'+(done>0?' sup-ok':'')+'"><div class="sv">'+done+'/'+BEDS.length+'</div><div class="sl">Beds Assessed</div></div>';
+h+='<div class="sup-stat'+(ncStaff.length>0?' sup-bad':'')+'"><div class="sv">'+ncStaff.length+'</div><div class="sl">Beds with Issues</div></div>';
+h+='</div>';
+if(ncStaff.length>0){
+h+='<div class="sup-sec-title">\u26A0\uFE0F Non-Compliant Staff Report ('+ncStaff.length+' beds)</div>';
+ncStaff.forEach(function(s){
+var pClr=s.pct>=80?'#43a047':s.pct>=50?'#f57f17':'#e53935';
+h+='<div class="staff-card"><div class="staff-card-hdr"><div class="staff-card-name">\uD83D\uDC64 '+s.staff+'</div><div class="staff-card-meta">Bed '+s.bed+' | '+s.shift+'</div><div class="staff-card-pct" style="background:'+pClr+'">'+s.pct+'%</div></div>';
+h+='<div class="staff-card-body">';
+s.nc.forEach(function(nc){h+='<div class="staff-nc-line">\u274C '+nc.sub+' <span class="staff-nc-cat">('+nc.cat+')</span></div>';});
+h+='</div></div>';
+});}
+if(okStaff.length>0){
+h+='<div class="sup-sec-title ok-title">\u2705 Compliant Staff ('+okStaff.length+' beds)</div>';
+okStaff.forEach(function(s){
+h+='<div class="staff-card s-ok"><div class="staff-card-hdr"><div class="staff-card-name">\u2705 '+s.staff+'</div><div class="staff-card-meta">Bed '+s.bed+' | '+s.shift+'</div><div class="staff-card-pct" style="background:#43a047">'+s.pct+'%</div></div></div>';
+});}
+sb.innerHTML=h;
+}
+
+function buildCSVData(){
+saveRound();var ri={date:document.getElementById('rDate').value,name:document.getElementById('rName').value.trim(),desig:document.getElementById('rDesig').value,ward:document.getElementById('rWard').value};
+var done=0,tY=0,tT=0;BEDS.forEach(function(n){if(!bedData[n])return;done++;tY+=(bedData[n].yes||0);tT+=(bedData[n].total||0);});
+var op=tT>0?Math.round(tY/tT*100):0;
+var hdr=['Bed No.','Staff Name','Shift','Compliance %'];
+CATS.forEach(function(cat){cat.subs.forEach(function(s){hdr.push(s.t);});});
+hdr.push('Non-Compliant Items','Remarks','Other Issues');var rows=[hdr];
+BEDS.forEach(function(n){if(!bedData[n])return;var d=bedData[n];var row=[n,d.staff||'',d.shift,d.pct+'%'];
+var ncItems=[];CATS.forEach(function(cat){cat.subs.forEach(function(s){var a=d.answers?d.answers[s.id]:'-';row.push(a==='yes'?'Yes':a==='no'?'No':a==='na'?'N/A':'-');if(a==='no')ncItems.push(s.t);});});
+row.push(ncItems.join('; '),d.remarks||'',d.issues||'');rows.push(row);});
+var sumRow=['OVERALL','','',op+'%'];
+CATS.forEach(function(cat){var cy=0,ct=0;BEDS.forEach(function(n){if(!bedData[n])return;cat.subs.forEach(function(s){var a=bedData[n].answers?bedData[n].answers[s.id]:null;if(a==='yes'){cy++;ct++;}else if(a==='no'){ct++;}});});var cp=ct>0?Math.round(cy/ct*100):0;cat.subs.forEach(function(s,i){sumRow.push(i===0?cp+'%':'');});});
+sumRow.push('','','');rows.push(sumRow);
+var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+csv='AIIMS Jodhpur - Nursing Supervision Report\nDate: '+ri.date+',Evaluator: '+ri.name+',Designation: '+ri.desig+',Ward: '+ri.ward+',Overall Compliance: '+op+'%,Beds Assessed: '+done+'/'+BEDS.length+'\n\n'+csv;
+return {csv:csv,ri:ri};
+}
+
+function exportExcel(){
+var d=buildCSVData();
+var blob=new Blob([d.csv],{type:'application/vnd.ms-excel'});
+var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+a.download='Nursing_Supervision_'+d.ri.ward+'_'+d.ri.date+'.xls';a.click();
+showModal('\u2705','Excel Exported','Supervision report downloaded successfully.');
+}
+
+function shareEmail(){
+var email=document.getElementById('shareEmail').value.trim();
+if(!email){showModal('\u26A0\uFE0F','No Email','Please enter an email ID to share.');return;}
+saveRound();var ri={date:document.getElementById('rDate').value,name:document.getElementById('rName').value.trim(),desig:document.getElementById('rDesig').value,ward:document.getElementById('rWard').value};
+var done=0,tY=0,tT=0;var ncStaff=[],okNames=[];
+BEDS.forEach(function(n){if(!bedData[n])return;done++;var d=bedData[n];tY+=(d.yes||0);tT+=(d.total||0);
+var ncItems=[];CATS.forEach(function(cat){cat.subs.forEach(function(s){if(d.answers&&d.answers[s.id]==='no')ncItems.push(s.t+' ('+cat.t+')');});});
+if(ncItems.length>0)ncStaff.push({bed:n,staff:d.staff||'(No staff)',pct:d.pct,shift:d.shift,nc:ncItems});
+else okNames.push((d.staff||'(No staff)')+' (Bed '+n+')');});
+var op=tT>0?Math.round(tY/tT*100):0;
+var subject='AIIMS Jodhpur - Nursing Supervision Report - '+ri.ward+' - '+ri.date;
+var body='AIIMS JODHPUR - NURSING SUPERVISION REPORT\n\nWard: '+ri.ward+'\nDate: '+ri.date+'\nEvaluator: '+ri.name+' ('+ri.desig+')\nOverall Compliance: '+op+'%\nBeds Assessed: '+done+'/'+BEDS.length+'\n\n';
+if(ncStaff.length>0){body+='--- NON-COMPLIANT STAFF ---\n\n';
+ncStaff.forEach(function(s){body+=s.staff+' | Bed '+s.bed+' | '+s.shift+' | '+s.pct+'%\n';
+s.nc.forEach(function(item){body+='  X '+item+'\n';});body+='\n';});}
+if(okNames.length>0){body+='--- COMPLIANT STAFF ---\n';okNames.forEach(function(n){body+='OK '+n+'\n';});body+='\n';}
+body+='--- CATEGORY-WISE ---\n';
+CATS.forEach(function(cat){var cy=0,ct=0;BEDS.forEach(function(n){if(!bedData[n])return;cat.subs.forEach(function(s){var a=bedData[n].answers?bedData[n].answers[s.id]:null;if(a==='yes'){cy++;ct++;}else if(a==='no'){ct++;}});});var cp=ct>0?Math.round(cy/ct*100):0;body+=cat.t+': '+cp+'%\n';});
+window.open('mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body),'_blank');
+showModal('\u2705','Email Opened','Email client opened with supervision report.');
+}
+
+function shareWA(){
+saveRound();var ri={date:document.getElementById('rDate').value,name:document.getElementById('rName').value.trim(),desig:document.getElementById('rDesig').value,ward:document.getElementById('rWard').value};
+var done=0,tY=0,tT=0;var ncStaff=[],okStaff=[];
+BEDS.forEach(function(n){if(!bedData[n])return;done++;var d=bedData[n];tY+=d.yes||0;tT+=d.total||0;
+var ncItems=[];CATS.forEach(function(cat){cat.subs.forEach(function(s){if(d.answers&&d.answers[s.id]==='no')ncItems.push(s.t+' ('+cat.t+')');});});
+if(ncItems.length>0)ncStaff.push({bed:n,staff:d.staff||'(No staff)',pct:d.pct,shift:d.shift,nc:ncItems});
+else okStaff.push({bed:n,staff:d.staff||'(No staff)',pct:d.pct});});
+var op=tT>0?Math.round(tY/tT*100):0;
+var msg='*AIIMS JODHPUR - NURSING SUPERVISION REPORT*\n';
+msg+='\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n';
+msg+='\uD83D\uDCCB *Ward:* '+ri.ward+' | *Date:* '+ri.date+'\n';
+msg+='\uD83D\uDC64 *Evaluator:* '+ri.name+' ('+ri.desig+')\n';
+msg+='\uD83D\uDCCA *Overall Compliance: '+op+'%*\n';
+msg+='\uD83C\uDFE5 *Beds Assessed:* '+done+'/'+BEDS.length+'\n';
+msg+='\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n';
+if(ncStaff.length>0){msg+='\u26A0\uFE0F *NON-COMPLIANT STAFF:*\n\n';
+ncStaff.forEach(function(s){
+msg+='\uD83D\uDC64 *'+s.staff+'*\n';
+msg+='   Bed '+s.bed+' | '+s.shift+' | '+s.pct+'%\n';
+s.nc.forEach(function(item){msg+='   \u274C '+item+'\n';});
+msg+='\n';});}
+if(okStaff.length>0){msg+='\u2705 *COMPLIANT STAFF:*\n';
+okStaff.forEach(function(s){msg+='\u2705 '+s.staff+' (Bed '+s.bed+', '+s.pct+'%)\n';});msg+='\n';}
+msg+='\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n';
+msg+='*Category-wise Compliance:*\n';
+CATS.forEach(function(cat){var cy=0,ct=0;BEDS.forEach(function(n){if(!bedData[n])return;cat.subs.forEach(function(s){var a=bedData[n].answers?bedData[n].answers[s.id]:null;if(a==='yes'){cy++;ct++;}else if(a==='no'){ct++;}});});var cp=ct>0?Math.round(cy/ct*100):0;msg+=cat.e+' '+cat.t+': *'+cp+'%*\n';});
+msg+='\n_Generated: AIIMS Jodhpur Nursing Supervision Tool_';
+window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+function genPDF(){
+saveRound();var ri={date:document.getElementById('rDate').value,name:document.getElementById('rName').value.trim(),desig:document.getElementById('rDesig').value,ward:document.getElementById('rWard').value};
+var rpt=document.getElementById('rptArea');var done=0,tY=0,tT=0;
+var ncStaff=[],okStaff=[];
+BEDS.forEach(function(n){if(!bedData[n])return;done++;var d=bedData[n];tY+=(d.yes||0);tT+=(d.total||0);
+var ncItems=[];CATS.forEach(function(cat){cat.subs.forEach(function(s){if(d.answers&&d.answers[s.id]==='no')ncItems.push({sub:s.t,cat:cat.t});});});
+if(ncItems.length>0)ncStaff.push({bed:n,shift:d.shift,staff:d.staff||'(No staff)',pct:d.pct,nc:ncItems,remarks:d.remarks});
+else okStaff.push({bed:n,shift:d.shift,staff:d.staff||'(No staff)',pct:d.pct});});
+var op=tT>0?Math.round(tY/tT*100):0;var opC=op>=80?'#2e7d32':op>=50?'#e65100':'#c62828';
+var h='<div class="rpt-hdr"><h1>AIIMS JODHPUR</h1><h2>Nursing Supervision Report</h2><div class="rpt-meta">Ward: '+ri.ward+' | Date: '+ri.date+' | Evaluator: '+ri.name+' ('+ri.desig+')</div></div>';
+h+='<div class="rpt-summary"><div class="rpt-stat"><div class="val" style="color:'+opC+'">'+op+'%</div><div class="lbl">Overall Compliance</div></div><div class="rpt-stat"><div class="val">'+done+'/'+BEDS.length+'</div><div class="lbl">Beds Assessed</div></div><div class="rpt-stat"><div class="val" style="color:#c62828">'+ncStaff.length+'</div><div class="lbl">Non-Compliant</div></div><div class="rpt-stat"><div class="val" style="color:#2e7d32">'+okStaff.length+'</div><div class="lbl">Compliant</div></div></div>';
+if(ncStaff.length>0){
+h+='<div class="rpt-section"><h3>Non-Compliant Staff Report</h3><table class="rpt-tbl"><thead><tr><th>Bed</th><th>Staff Name</th><th>Shift</th><th>%</th><th>Non-Compliant Items</th><th>Remarks</th></tr></thead><tbody>';
+ncStaff.forEach(function(s){var rc=s.pct<50?'row-bad':'';
+h+='<tr class="'+rc+'"><td><b>'+s.bed+'</b></td><td><b>'+s.staff+'</b></td><td>'+s.shift+'</td><td><b>'+s.pct+'%</b></td><td style="font-size:7pt">';
+s.nc.forEach(function(nc,i){h+=(i>0?', ':'')+nc.sub+' ('+nc.cat+')';});
+h+='</td><td style="font-size:7pt">'+(s.remarks||'-')+'</td></tr>';});
+h+='</tbody></table></div>';}
+if(okStaff.length>0){
+h+='<div class="rpt-section"><h3>Compliant Staff</h3><table class="rpt-tbl"><thead><tr><th>Bed</th><th>Staff Name</th><th>Shift</th><th>Compliance</th></tr></thead><tbody>';
+okStaff.forEach(function(s){h+='<tr class="row-good"><td><b>'+s.bed+'</b></td><td>'+s.staff+'</td><td>'+s.shift+'</td><td><b>'+s.pct+'%</b></td></tr>';});
+h+='</tbody></table></div>';}
+h+='<div class="rpt-section"><h3>Category-wise Compliance</h3><table class="rpt-tbl"><thead><tr><th>#</th><th>Category</th><th>Compliance</th><th>Non-Compliant Beds (Staff)</th></tr></thead><tbody>';
+CATS.forEach(function(cat){var cy=0,ct=0,ncBeds=[];BEDS.forEach(function(n){if(!bedData[n])return;var by=0,bt=0;cat.subs.forEach(function(s){var a=bedData[n].answers?bedData[n].answers[s.id]:null;if(a==='yes'){by++;bt++;}else if(a==='no'){bt++;}});cy+=by;ct+=bt;if(bt>0&&by<bt)ncBeds.push('B'+n+' ('+(bedData[n].staff||'-')+')');});var cp=ct>0?Math.round(cy/ct*100):0;var clr=cp>=80?'#2e7d32':cp>=50?'#e65100':'#c62828';
+h+='<tr><td>'+cat.id+'</td><td>'+cat.e+' '+cat.t+'</td><td style="color:'+clr+';font-weight:700">'+cp+'%</td><td style="font-size:7pt">'+(ncBeds.length>0?ncBeds.join(', '):'All compliant')+'</td></tr>';});
+h+='</tbody></table></div>';
+if(sigHas){h+='<div class="rpt-sig"><p><b>Evaluator Signature:</b></p><img src="'+document.getElementById('sigC').toDataURL()+'"></div>';}
+rpt.innerHTML=h;setTimeout(function(){window.print();},300);
+}
+
+function confirmClr(){showModal('\u26A0\uFE0F','Clear All Data?','This removes all evaluation data.',true,function(){bedData={};curBed=null;curShift='';localStorage.removeItem(SK+'_data');renderGrid();updSum();['staffSec','remSec','scSec','sigSec','btnSec'].forEach(function(id){document.getElementById(id).style.display='none';});document.getElementById('clArea').style.display='none';document.getElementById('curBedLabel').textContent='Select a bed from the grid above';allSubs.forEach(function(sid){setSubAns(sid,null);});updCatBadges();updFloatProg();closeModal();showModal('\u2705','Cleared','All data cleared.');});}
+
+function showModal(ic,ti,mg,confirm,cb){document.getElementById('modIc').textContent=ic;document.getElementById('modTi').textContent=ti;document.getElementById('modMg').textContent=mg;var bt=document.getElementById('modBt');bt.innerHTML='';if(confirm){var yb=document.createElement('button');yb.className='modal-bt';yb.textContent='Yes, Clear';yb.onclick=cb;var nb=document.createElement('button');nb.className='modal-bt cancel';nb.textContent='Cancel';nb.onclick=closeModal;bt.appendChild(yb);bt.appendChild(nb);}else{var ob=document.createElement('button');ob.className='modal-bt';ob.textContent='OK';ob.onclick=closeModal;bt.appendChild(ob);}document.getElementById('modOv').classList.add('show');}
+function closeModal(){document.getElementById('modOv').classList.remove('show');}
+
+function initSig(){var c=document.getElementById('sigC');sigCtx=c.getContext('2d');sigCtx.strokeStyle='#333';sigCtx.lineWidth=2;sigCtx.lineCap='round';function pos(e){var r=c.getBoundingClientRect();var t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*(c.width/r.width),y:(t.clientY-r.top)*(c.height/r.height)};}function dn(e){e.preventDefault();sigDraw=true;var p=pos(e);sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);sigHas=true;document.getElementById('sigPh').style.display='none';}function mv(e){if(!sigDraw)return;e.preventDefault();var p=pos(e);sigCtx.lineTo(p.x,p.y);sigCtx.stroke();}function up(){sigDraw=false;}c.addEventListener('mousedown',dn);c.addEventListener('mousemove',mv);c.addEventListener('mouseup',up);c.addEventListener('mouseleave',up);c.addEventListener('touchstart',dn,{passive:false});c.addEventListener('touchmove',mv,{passive:false});c.addEventListener('touchend',up);}
+function clrSig(){var c=document.getElementById('sigC');sigCtx.clearRect(0,0,c.width,c.height);sigHas=false;document.getElementById('sigPh').style.display='';}
+
+document.addEventListener('change',function(e){if(['rDate','rName','rDesig','rWard'].indexOf(e.target.id)!==-1)saveRound();});
+init();
+</script>
+</body>
+</html>
